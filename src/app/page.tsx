@@ -87,7 +87,7 @@ export default function Home() {
             </div>
           </div>
           <a
-            href="https://github.com/yourusername/GoSFTP"
+            href="https://github.com/Mike4947/GoSFTP.git"
             target="_blank"
             rel="noopener noreferrer"
             className="rounded-lg px-4 py-2 text-sm text-slate-400 transition-colors hover:bg-slate-800/50 hover:text-slate-200"

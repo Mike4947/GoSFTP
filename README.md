@@ -25,7 +25,7 @@ GoSFTP lets you connect to remote servers via SFTP directly from your browser. A
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/GoSFTP.git
+git clone https://github.com/Mike4947/GoSFTP.git
 cd GoSFTP
 
 # Install dependencies
