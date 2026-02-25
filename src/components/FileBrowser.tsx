@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import type { FileItem } from "@/lib/types";
@@ -29,34 +29,33 @@ export function FileBrowser({ sessionId, onDisconnect }: FileBrowserProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
-  const listRef = useRef<HTMLUListElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchList = async (targetPath: string) => {
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch(
-        `/api/sftp/list?sessionId=${encodeURIComponent(sessionId)}&path=${encodeURIComponent(targetPath)}`
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to list");
-      setItems(data.items || []);
-      setPath(targetPath);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load");
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useGSAP(
-    () => {
-      fetchList(path);
+  const fetchList = useCallback(
+    async (targetPath: string) => {
+      setLoading(true);
+      setError("");
+      try {
+        const res = await fetch(
+          `/api/sftp/list?sessionId=${encodeURIComponent(sessionId)}&path=${encodeURIComponent(targetPath)}`
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to list");
+        setItems(data.items || []);
+        setPath(targetPath);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load");
+        setItems([]);
+      } finally {
+        setLoading(false);
+      }
     },
-    { scope: listRef, dependencies: [sessionId] }
+    [sessionId]
   );
+
+  useEffect(() => {
+    if (sessionId) fetchList("/");
+  }, [sessionId, fetchList]);
 
   const handleNavigate = (item: FileItem) => {
     if (item.type !== "directory") return;
@@ -122,10 +121,12 @@ export function FileBrowser({ sessionId, onDisconnect }: FileBrowserProps) {
     pathParts.slice(0, i + 1).join("/") || "/"
   );
 
+  const listContainerRef = useRef<HTMLDivElement>(null);
   useGSAP(
     () => {
-      if (listRef.current && items.length > 0) {
-        gsap.from(listRef.current.children, {
+      if (listContainerRef.current && items.length > 0) {
+        const children = listContainerRef.current.querySelectorAll("li");
+        gsap.from(children, {
           opacity: 0,
           x: -10,
           stagger: 0.03,
@@ -134,7 +135,7 @@ export function FileBrowser({ sessionId, onDisconnect }: FileBrowserProps) {
         });
       }
     },
-    { dependencies: [items], scope: listRef }
+    { dependencies: [items], scope: listContainerRef }
   );
 
   return (
@@ -195,7 +196,8 @@ export function FileBrowser({ sessionId, onDisconnect }: FileBrowserProps) {
           <span className="h-8 w-8 animate-spin rounded-full border-2 border-cyan-500 border-t-transparent" />
         </div>
       ) : (
-        <ul ref={listRef} className="flex flex-col gap-1">
+        <div ref={listContainerRef}>
+          <ul className="flex flex-col gap-1">
           {path !== "/" && (
             <li>
               <button
@@ -236,7 +238,8 @@ export function FileBrowser({ sessionId, onDisconnect }: FileBrowserProps) {
               </button>
             </li>
           ))}
-        </ul>
+          </ul>
+        </div>
       )}
     </div>
   );
